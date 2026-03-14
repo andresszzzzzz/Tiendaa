@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventario Pro - SweetAlert2</title>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --bg: #f0f2f5;
+            --danger: #ef4444;
+            --success: #10b981;
+            --warning: #f59e0b;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--bg);
+            display: flex;
+            justify-content: center;
+            padding: 40px 20px;
+            margin: 0;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+            width: 100%;
+            max-width: 950px;
+        }
+
+        h2 { text-align: center; color: var(--primary); margin-top: 0; }
+
+        /* Formulario (Imagen 1) */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        input, select {
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 15px;
+            outline: none;
+        }
+
+        input:focus, select:focus { border-color: var(--primary); }
+
+        .btn-save {
+            background: var(--primary);
+            color: white;
+            padding: 14px;
+            width: 100%;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .btn-save:hover { background: #357abd; }
+
+        /* Filtros (Imagen 5) */
+        .search-box {
+            display: flex;
+            gap: 12px;
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 12px;
+            margin: 25px 0;
+            border: 1px solid #e2e8f0;
+        }
+
+        /* Tabla (Imagen 2) */
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #f8fafc; color: #64748b; padding: 15px; text-align: left; border-bottom: 2px solid #e2e8f0; }
+        td { padding: 15px; border-bottom: 1px solid #f1f5f9; }
+
+        .badge {
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            background: #dbeafe;
+            color: #1e40af;
+            font-weight: bold;
+        }
+
+        .actions { display: flex; gap: 8px; }
+        .btn-action { padding: 8px; border-radius: 6px; border: none; cursor: pointer; color: white; transition: 0.2s; }
+        .edit { background: var(--success); }
+        .delete { background: var(--danger); }
+        .btn-action:hover { opacity: 0.8; transform: translateY(-1px); }
+
+        .vacio { text-align: center; padding: 40px; color: #94a3b8; font-style: italic; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Control de Inventario</h2>
+
+    <form id="form-producto">
+        <div class="form-grid">
+            <input type="text" id="nombre" placeholder="Nombre del producto">
+            <input type="number" id="precio" placeholder="Precio ($)">
+            <input type="number" id="cantidad" placeholder="Cantidad">
+            <select id="categoria">
+                <option value="" disabled selected>Seleccionar Categoría</option>
+                <option value="Abarrotes">Abarrotes</option>
+                <option value="Lácteos">Lácteos</option>
+                <option value="Bebidas">Bebidas</option>
+                <option value="Carnes">Carnes</option>
+                <option value="Aseo">Aseo</option>
+            </select>
+        </div>
+        <button type="submit" class="btn-save">Registrar Producto</button>
+    </form>
+
+    <div class="search-box">
+        <input type="text" id="busqueda-nombre" placeholder="🔍 Buscar por nombre..." oninput="filtrar()">
+        <select id="filtro-categoria" onchange="filtrar()">
+            <option value="TODOS">Todas las categorías</option>
+            <option value="Abarrotes">Abarrotes</option>
+            <option value="Lácteos">Lácteos</option>
+            <option value="Bebidas">Bebidas</option>
+            <option value="Carnes">Carnes</option>
+            <option value="Aseo">Aseo</option>
+        </select>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Producto</th>
+                <th>Precio</th>
+                <th>Stock</th>
+                <th>Categoría</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody id="lista-tabla"></tbody>
+    </table>
+</div>
+
+<script>
+    let inventario = JSON.parse(localStorage.getItem('db_inventario')) || [];
+
+    const form = document.getElementById('form-producto');
+    const tabla = document.getElementById('lista-tabla');
+
+    // --- GUARDAR (Imagen 1) ---
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const nombre = document.getElementById('nombre').value.trim();
+        const precio = document.getElementById('precio').value;
+        const cantidad = document.getElementById('cantidad').value;
+        const categoria = document.getElementById('categoria').value;
+
+        // Validación con SweetAlert (Imagen 1: ¿Campos obligatorios completos?)
+        if (!nombre || !precio || !cantidad || !categoria) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Campos incompletos',
+                text: 'Todos los campos son necesarios para registrar el producto.',
+                confirmButtonColor: '#4a90e2'
+            });
+            return;
+        }
+
+        const nuevoProd = { id: Date.now(), nombre, precio, cantidad, categoria };
+        inventario.push(nuevoProd);
+        
+        sincronizar();
+        form.reset();
+
+        Swal.fire({
+            icon: 'success',
+            title: '¡Guardado!',
+            text: 'El producto se agregó correctamente.',
+            timer: 1500,
+            showConfirmButton: false
+        });
+    });
+
+    // --- ELIMINAR (Imagen 4) ---
+    function eliminar(id) {
+        Swal.fire({
+            title: '¿Eliminar producto?',
+            text: "Esta acción no se puede deshacer.",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#ef4444',
+            cancelButtonColor: '#94a3b8',
+            confirmButtonText: 'Sí, eliminar',
+            cancelButtonText: 'Cancelar'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                inventario = inventario.filter(p => p.id !== id);
+                sincronizar();
+                Swal.fire('Eliminado', 'El producto ha sido borrado.', 'success');
+            }
+        });
+    }
+
+    // --- EDITAR (Imagen 3) ---
+    async function editar(id) {
+        const p = inventario.find(item => item.id === id);
+
+        const { value: formValues } = await Swal.fire({
+            title: `Editar ${p.nombre}`,
+            html:
+                `<label>Precio ($)</label><input id="swal-precio" class="swal2-input" type="number" value="${p.precio}">` +
+                `<label>Cantidad</label><input id="swal-stock" class="swal2-input" type="number" value="${p.cantidad}">`,
+            focusConfirm: false,
+            showCancelButton: true,
+            confirmButtonText: 'Guardar Cambios',
+            confirmButtonColor: '#10b981',
+            preConfirm: () => {
+                const nPrecio = document.getElementById('swal-precio').value;
+                const nStock = document.getElementById('swal-stock').value;
+                if (!nPrecio || !nStock || nPrecio <= 0 || nStock < 0) {
+                    Swal.showValidationMessage('Por favor ingresa valores válidos');
+                }
+                return { nPrecio, nStock };
+            }
+        });
+
+        if (formValues) {
+            p.precio = formValues.nPrecio;
+            p.cantidad = formValues.nStock;
+            sincronizar();
+            Swal.fire('Actualizado', 'Los datos han sido modificados.', 'success');
+        }
+    }
+
+    // --- FILTRAR (Imagen 5) ---
+    function filtrar() {
+        const busqueda = document.getElementById('busqueda-nombre').value.toLowerCase();
+        const catFiltro = document.getElementById('filtro-categoria').value;
+
+        const filtrados = inventario.filter(p => {
+            const matchNombre = p.nombre.toLowerCase().includes(busqueda);
+            const matchCat = (catFiltro === "TODOS" || p.categoria === catFiltro);
+            return matchNombre && matchCat;
+        });
+
+        renderizar(filtrados);
+    }
+
+    // --- RENDERIZAR (Imagen 2) ---
+    function renderizar(datos) {
+        tabla.innerHTML = '';
+        if (datos.length === 0) {
+            tabla.innerHTML = '<tr><td colspan="5" class="vacio">No hay productos que mostrar</td></tr>';
+            return;
+        }
+
+        datos.forEach(p => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><strong>${p.nombre}</strong></td>
+                <td>$${p.precio}</td>
+                <td>${p.cantidad} unidades</td>
+                <td><span class="badge">${p.categoria}</span></td>
+                <td class="actions">
+                    <button class="btn-action edit" onclick="editar(${p.id})">✏️</button>
+                    <button class="btn-action delete" onclick="eliminar(${p.id})">🗑️</button>
+                </td>
+            `;
+            tabla.appendChild(tr);
+        });
+    }
+
+    // --- SINCRONIZAR (Imagen 6 y 7) ---
+    function sincronizar() {
+        localStorage.setItem('db_inventario', JSON.stringify(inventario));
+        filtrar(); // Renderiza manteniendo los filtros
+    }
+
+    // Inicio
+    renderizar(inventario);
+</script>
+
+</body>
+</html>
