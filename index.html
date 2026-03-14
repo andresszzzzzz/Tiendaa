@@ -124,7 +124,7 @@
     </form>
 
     <div class="search-box">
-        <input type="text" id="busqueda-nombre" placeholder="🔍 Buscar por nombre..." oninput="filtrar()">
+        <input type="text" id="busqueda-nombre" placeholder="Buscar por nombre..." oninput="filtrar()">
         <select id="filtro-categoria" onchange="filtrar()">
             <option value="TODOS">Todas las categorías</option>
             <option value="Abarrotes">Abarrotes</option>
@@ -155,7 +155,7 @@
     const form = document.getElementById('form-producto');
     const tabla = document.getElementById('lista-tabla');
 
-    // --- GUARDAR (Imagen 1) ---
+    // --- GUARDAR 
     form.addEventListener('submit', (e) => {
         e.preventDefault();
 
@@ -164,7 +164,7 @@
         const cantidad = document.getElementById('cantidad').value;
         const categoria = document.getElementById('categoria').value;
 
-        // Validación con SweetAlert (Imagen 1: ¿Campos obligatorios completos?)
+        // Validación 
         if (!nombre || !precio || !cantidad || !categoria) {
             Swal.fire({
                 icon: 'error',
@@ -190,7 +190,7 @@
         });
     });
 
-    // --- ELIMINAR (Imagen 4) ---
+    // --- ELIMINAR
     function eliminar(id) {
         Swal.fire({
             title: '¿Eliminar producto?',
@@ -210,7 +210,6 @@
         });
     }
 
-    // --- EDITAR (Imagen 3) ---
     async function editar(id) {
         const p = inventario.find(item => item.id === id);
 
@@ -241,7 +240,6 @@
         }
     }
 
-    // --- FILTRAR (Imagen 5) ---
     function filtrar() {
         const busqueda = document.getElementById('busqueda-nombre').value.toLowerCase();
         const catFiltro = document.getElementById('filtro-categoria').value;
@@ -279,7 +277,6 @@
         });
     }
 
-    // --- SINCRONIZAR (Imagen 6 y 7) ---
     function sincronizar() {
         localStorage.setItem('db_inventario', JSON.stringify(inventario));
         filtrar(); // Renderiza manteniendo los filtros
